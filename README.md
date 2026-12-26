@@ -25,8 +25,11 @@ charged off within 36 months.
 
 The simpler model was chosen before the test was run, and the test agrees. On FY2018 LightGBM was ahead by 0.003 PR-AUC
 with a 95% interval of -0.002 to 0.009, which includes zero, so the rule kept logistic regression. On the test years
-LightGBM is behind by 0.013 (0.010 to 0.017). On FY2017 LightGBM had looked far better (0.077 against 0.049), but FY2017
-also chose its settings and when to stop adding trees, and almost all of that lead was gone a year later.
+LightGBM is behind by 0.013 (0.010 to 0.017). On FY2017 LightGBM had looked far better (0.077 against 0.049). Most of that
+lead came from one group: loans of exactly $150,000 with an 85% guarantee, 2,555 of them in FY2017 with 6.5% charged
+off (11.9% for franchises). Without them the gap is 0.056 against 0.049. In FY2018 the group was half the size and
+less risky (1,276 loans, 5.9%), and the lead had mostly gone. LightGBM had found a real pocket of risk that shrank. The
+other 0.007 may be optimism from tuning on FY2017 or a change between years, and I can't separate the two.
 
 The ranking holds up better than the level. On the test years the actual charge-off rate rises with every tenth of the
 logistic model's scores, from 0.16% in the safest tenth to 8.37% in the riskiest, where a loan is about 50 times as
@@ -53,21 +56,26 @@ whose 36 months have ended, and that drift is what monitoring has to watch for.
 The COVID years (2019 to 2021, 127,192 loans, 1.2% charged off) went the other way: relief payments probably kept loans
 afloat, the logistic model predicted 1.64 times the actual rate, and its Brier score was no better than a constant
 forecast. Its ranking held (ROC-AUC 0.755, 31.3% of charge-offs in the riskiest tenth). LightGBM ranked those years
-better (+0.011 PR-AUC, 0.006 to 0.018), which is a reminder that the choice between the two depends on the period.
+better: PR-AUC 0.044 against 0.033 (+0.011, 0.006 to 0.018), ROC-AUC 0.792 against 0.755, and 38.8% of charge-offs in
+its riskiest tenth against 31.3%. So the choice between the two depends on the period, and on a COVID-like stretch
+the rule would have picked the wrong one.
 
 ### Longer window
 
 Many loans fail after month 36. Scored on FY2018 loans (FY2017 is left out because it tuned LightGBM), the same logistic
-model against both windows:
+models against both windows. Both were trained on the 36-month label.
 
-| FY2018 loans | Charged off | ROC-AUC | Found in the riskiest 10% |
-|---|---:|---:|---:|
-| Within 36 months | 1.8% | 0.731 | 28.7% |
-| Within 60 months | 4.8% | 0.696 | 21.8% |
+| FY2018 loans | Charged off | Model | ROC-AUC | Found in the riskiest 10% |
+|---|---:|---|---:|---:|
+| Within 36 months | 1.8% | Logistic (chosen) | 0.731 | 28.7% |
+| | | LightGBM | 0.755 | 29.3% |
+| Within 60 months | 4.8% | Logistic (chosen) | 0.696 | 21.8% |
+| | | LightGBM | 0.721 | 25.1% |
 
-About 62% of the charge-offs within 60 months happen after month 36. The model still ranks them above chance, but less
-sharply, so a lender who cares about the full life of the loan should train on the longer window and accept an older
-test period.
+About 62% of the charge-offs within 60 months happen after month 36. The models still rank them above chance, but less
+sharply. LightGBM holds up better on the longer window, though no interval was computed for this check, so it is a
+hint rather than a result. Either way, a lender who cares about the full life of the loan should train on the longer
+window and accept an older test period.
 
 ### Smaller findings
 

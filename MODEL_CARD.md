@@ -32,12 +32,16 @@ to 2021 reported apart (127,192), test 2022 to 2023 (87,605).
 The ranking was steady across both periods. The level was not: too low by about a quarter on the test years, and too
 high by about two thirds during COVID, when relief payments probably kept loans afloat.
 
+LightGBM, the model not chosen, ranked the COVID years better: PR-AUC 0.044, ROC-AUC 0.792, and 38.8% of charge-offs
+in its riskiest tenth. On the test years it was behind (PR-AUC 0.067, 31.1%).
+
 ## Known limits
 
 - Probabilities drift with economic conditions. Refit the intercept on the most recent loans whose 36 months have ended
   before trusting the level, and watch predicted against actual by approval quarter.
 - About 62% of the charge-offs within 60 months come after month 36. On those the model ranks less well (ROC-AUC 0.696
-  against 0.731 on FY2018 loans).
+  against 0.731 on FY2018 loans). LightGBM keeps more of its ranking there (0.721, 25.1% in the riskiest tenth against
+  21.8%), with no interval computed.
 - The data is a later snapshot. Three columns were found to change after loans went bad (term, the secondary-market
   flag, blank business ages) and were left out. Others could exist.
 - Jobs supported is self-reported and unchecked.
