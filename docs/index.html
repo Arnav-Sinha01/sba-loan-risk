@@ -36,13 +36,14 @@ header p { margin: 0; color: var(--text-secondary); max-width: 640px; }
 header nav a { margin-left: 16px; font-size: 14px; }
 .note { font-size: 13px; color: var(--text-secondary); border-left: 3px solid var(--accent); padding: 6px 12px; margin: 0 0 24px; background: var(--surface-1); border-radius: 0 6px 6px 0; }
 .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .card h2 { font-size: 15px; margin: 0 0 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); font-weight: 600; }
-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
 label.wide { grid-column: 1 / -1; }
 input, select { font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-0); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+input:not([type=checkbox]), select { width: 100%; box-sizing: border-box; }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .checks { grid-column: 1 / -1; display: flex; gap: 18px; flex-wrap: wrap; }
 .checks label { flex-direction: row; align-items: center; gap: 6px; color: var(--text-primary); font-size: 14px; }
@@ -219,7 +220,10 @@ function fill(i) {
 }
 
 function chart(rows) {
-  const W = 960, H = 310, L = 44, R = 12, T = 14, B = 46;
+  const box = $("chart");
+  box.querySelector("svg")?.remove();
+  // drawn at the box's own width, so the labels stay 11px on a phone instead of shrinking with a fixed viewBox
+  const W = Math.max(300, Math.min(960, Math.round(box.clientWidth || 960))), H = W < 600 ? 260 : 310, L = 44, R = 12, T = 14, B = 46;
   const max = Math.ceil(Math.max(...rows.flatMap((r) => [r.predicted, r.actual])) * 100) / 100;
   const y = (v) => T + (H - T - B) * (1 - v / max);
   const band = (W - L - R) / rows.length, bw = Math.min(26, band / 2 - 6);
@@ -241,7 +245,6 @@ function chart(rows) {
   svg += `<text x="${lx - bw / 2 - 1}" y="${y(last.predicted) - 6}" text-anchor="middle" style="fill:var(--text-primary)">${pct(last.predicted)}</text>`;
   svg += `<text x="${lx + bw / 2 + 1}" y="${y(last.actual) - 6}" text-anchor="middle" style="fill:var(--text-primary)">${pct(last.actual)}</text>`;
   svg += `<text x="${(W + L) / 2}" y="${H - 4}" text-anchor="middle">tenth of test loans, safest to riskiest</text></svg>`;
-  const box = $("chart");
   box.insertAdjacentHTML("afterbegin", svg);
   const tip = $("tip");
   box.querySelectorAll("rect[data-i]").forEach((el) => {
@@ -271,6 +274,8 @@ Promise.all([fetch("model.json").then((r) => r.json()), fetch("results.json").th
     [t.loans.toLocaleString(), "test loans, scored once"],
   ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
   chart(t.calibration);
+  let resized;
+  window.addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => chart(t.calibration), 150); });
   form.addEventListener("input", render);
   document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => fill(Number(b.dataset.example))));
   fill(0);
