@@ -88,7 +88,10 @@ class Scorer:
         drop = logit(p)[None, :] - logit(self.model.predict(swapped)).reshape(len(FEATURES), len(x))
         out = []
         for j in range(len(x)):
-            top = [i for i in np.argsort(-drop[:, j], kind="stable")[:reasons] if drop[i, j] > 0]
+            # Ties at 9 decimals (two inputs that always move together) go to the input listed first, so the page
+            # and the service pick the same reasons.
+            order = sorted(range(len(FEATURES)), key=lambda i: (-round(float(drop[i, j]), 9), i))
+            top = [i for i in order[:reasons] if drop[i, j] > 0]
             out.append(
                 {
                     "probability": float(p[j]),

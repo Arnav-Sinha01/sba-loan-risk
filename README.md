@@ -10,6 +10,11 @@ where loans fail about 50 times as often as in its safest tenth (PR-AUC 0.080 ag
 comes with a scoring API and a command-line tool that give each application a calibrated probability, a risk decile and
 the three inputs that raised its score the most. The [model card](MODEL_CARD.md) has the short version.
 
+[Try it in the browser](https://arnav-sinha01.github.io/sba-loan-risk/). The page scores an application with the
+same model, from a 14 KB file of weights, and nothing typed into it is sent anywhere.
+
+![Scoring three example applications on the demo page](docs/demo.gif)
+
 ## Results
 
 Scored once on the test years, loans approved from October 2021 to September 2023: 87,605 loans, of which 2.5% were
@@ -188,8 +193,24 @@ the adverse-action reasons a lender must give an applicant, which need their own
 For an approval month after the last month in the saved rate table, the latest known market rate is used and the
 response carries a warning.
 
-`sba-risk examples/applications.csv --model path/to/models.pkl` scores a CSV (three made-up applications here) with either the API field names or the FOIA
-column names.
+`sba-risk examples/applications.csv --model path/to/models.pkl` scores a CSV (three made-up applications here) with
+either the API field names or the FOIA column names.
+
+### In the browser
+
+A logistic model is a sum of weights, so it doesn't need a server. `scripts/export_browser.py` writes the chosen model
+to `docs/model.json`: the intercept, each number's median, mean, scale and weight, one weight per category (and one for
+a category it never saw), the calibration, the decile cutoffs, the typical-loan values and the monthly rate table.
+`docs/scorer.js` repeats the input rules from `features.py` and scores from that file. `tests/test_browser.py` runs it
+with Node against the Python scorer on 307 applications, including a month after the rate table ends, an unseen state
+and industry, and missing fields, and fails if any probability, decile or reason differs. On the real model the
+largest difference over the example applications is 2e-15. When two inputs' reasons tie to 9 decimals, both scorers
+list the earlier input first, so the page and the API always name the same reasons.
+
+```bash
+python scripts/export_browser.py --model path/to/models.pkl    # writes docs/model.json and docs/results.json
+python -m http.server --directory docs 8000                    # then open http://127.0.0.1:8000
+```
 
 ## Reproduce
 

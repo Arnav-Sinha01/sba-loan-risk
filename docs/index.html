@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBA Loan Risk: score an application in your browser</title>
+<meta name="description" content="Score a US SBA 7(a) loan application with a calibrated logistic model trained on 640k public loans. Runs in the browser; nothing is sent anywhere.">
+<meta property="og:title" content="SBA Loan Risk: score an application in your browser">
+<meta property="og:description" content="36-month charge-off risk from approval-time data, with the reasons behind each score. Test PR-AUC 0.080 against a 0.025 base rate.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M7 22 L13 15 L18 19 L25 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --line: #e4e4e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #257de0;
+  --series-1: #257de0; --series-2: #f47230;
+  --risk-low: #008a17; --risk-mid: #f2a600; --risk-high: #ec4647;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --line: #2c2c2c; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #338ced;
+    --series-1: #338ced; --series-2: #e76624;
+    --risk-low: #0aac23; --risk-mid: #d28e05; --risk-high: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--surface-0); color: var(--text-primary); }
+a { color: var(--accent); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+header h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--text-secondary); max-width: 640px; }
+header nav a { margin-left: 16px; font-size: 14px; }
+.note { font-size: 13px; color: var(--text-secondary); border-left: 3px solid var(--accent); padding: 6px 12px; margin: 0 0 24px; background: var(--surface-1); border-radius: 0 6px 6px 0; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.card h2 { font-size: 15px; margin: 0 0 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); font-weight: 600; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+label.wide { grid-column: 1 / -1; }
+input, select { font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-0); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.checks { grid-column: 1 / -1; display: flex; gap: 18px; flex-wrap: wrap; }
+.checks label { flex-direction: row; align-items: center; gap: 6px; color: var(--text-primary); font-size: 14px; }
+.examples { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface-0); color: var(--text-primary); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+.headline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.prob { font-size: 52px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sub { color: var(--text-secondary); }
+.deciles { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin: 18px 0 6px; }
+.deciles span { height: 26px; border-radius: 4px; background: var(--grid); display: grid; place-items: center; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.deciles span.on { color: #fff; font-weight: 700; }
+.scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); }
+.reasons { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+.reasons li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 14px; }
+.reasons .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.reasons .bar i { display: block; height: 100%; background: var(--series-2); border-radius: 3px; }
+.reasons .v { font-family: var(--mono); font-size: 12px; color: var(--text-secondary); }
+.warn { margin-top: 14px; font-size: 13px; color: var(--text-secondary); }
+.how { font-size: 13px; color: var(--text-secondary); margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0; }
+@media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.stat { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--text-secondary); }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+#chart { position: relative; }
+#chart svg { width: 100%; height: auto; display: block; }
+#chart text { fill: var(--text-secondary); font-size: 11px; font-family: system-ui, sans-serif; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+details { margin-top: 12px; font-size: 13px; }
+table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+td, th { padding: 3px 14px 3px 0; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+footer { margin-top: 32px; font-size: 13px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Will this SBA loan be charged off within 36 months?</h1>
+      <p>A calibrated logistic regression trained on US Small Business Administration 7(a) loans approved in 2010 to 2016, chosen on 2017 to 2018 and tested once on 2022 to 2023. It uses only what a lender knows at approval.</p>
+    </div>
+    <nav><a href="https://github.com/Arnav-Sinha01/sba-loan-risk">Code</a><a href="https://github.com/Arnav-Sinha01/sba-loan-risk/blob/main/MODEL_CARD.md">Model card</a></nav>
+  </header>
+
+  <p class="note">This page runs the same model as the Python service, from a 14 KB file of weights. Nothing you type leaves the page. A test in CI runs the scoring code this page uses against the Python service and fails if any score, risk tenth or reason differs.</p>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="app-h">
+      <h2 id="app-h">Application</h2>
+      <div class="examples" role="group" aria-label="Example applications">
+        <button type="button" data-example="0">Restaurant in Texas, Express</button>
+        <button type="button" data-example="1">Nursing home in Ohio, $1.2M</button>
+        <button type="button" data-example="2">Startup salon in Florida</button>
+      </div>
+      <form id="form" autocomplete="off">
+        <label>Loan amount ($)<input name="gross" type="number" min="1000" step="1000" required></label>
+        <label>Share guaranteed by the SBA (%)<input name="share" type="number" min="1" max="100" step="1" required></label>
+        <label>Interest rate (%)<input name="rate" type="number" min="0" max="30" step="0.05" required></label>
+        <label>Rate type<select name="fv"><option value="V">Variable</option><option value="F">Fixed</option></select></label>
+        <label>Approval month<input name="month" type="month" required></label>
+        <label>Jobs supported<input name="jobs" type="number" min="0" step="1"></label>
+        <label>SBA delivery program<select name="program">
+          <option value="SBA Express Program">SBA Express</option>
+          <option value="Preferred Lenders Program">Preferred lender (PLP)</option>
+          <option value="7a General">Standard 7(a)</option>
+          <option value="Community Advantage Initiative">Community Advantage</option>
+          <option value="CAPLines">CAPLines, export or trade</option>
+        </select></label>
+        <label>Business type<select name="btype">
+          <option value="CORPORATION">Corporation</option><option value="INDIVIDUAL">Sole proprietor</option><option value="PARTNERSHIP">Partnership</option>
+        </select></label>
+        <label>Business age<select name="age">
+          <option value="Existing or more than 2 years old">Existing, over 2 years</option>
+          <option value="New Business or 2 years or less">New, 2 years or less</option>
+          <option value="Startup, Loan Funds will Open Business">Startup (loan opens the business)</option>
+          <option value="Change of Ownership">Change of ownership</option>
+        </select></label>
+        <label>Project state<select name="state" id="state"></select></label>
+        <label class="wide">Industry (NAICS)<select name="naics" id="naics"></select></label>
+        <div class="checks">
+          <label><input type="checkbox" name="collateral"> Collateral</label>
+          <label><input type="checkbox" name="revolver"> Revolving line of credit</label>
+          <label><input type="checkbox" name="franchise"> Franchise</label>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-live="polite" aria-labelledby="score-h">
+      <h2 id="score-h">Score</h2>
+      <div class="headline"><span class="prob" id="prob">…</span><span class="sub" id="times"></span></div>
+      <div class="sub">chance of being charged off within 36 months of the first disbursement</div>
+      <div class="deciles" id="deciles" aria-hidden="true"></div>
+      <div class="scale"><span>safest tenth</span><span id="decile-text"></span><span>riskiest tenth</span></div>
+      <ul class="reasons" id="reasons"></ul>
+      <div class="warn" id="warn"></div>
+      <p class="how">Reasons: each input is swapped in turn for the value a typical training loan has, and the reason is how much the predicted risk falls (in log-odds). They explain the model, and are not the adverse-action reasons a lender owes an applicant.</p>
+    </section>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="card" aria-labelledby="cal-h">
+    <h2 id="cal-h">Test years, 2022 to 2023: predicted against actual, by tenth of risk</h2>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Predicted</span><span><i style="background:var(--series-2)"></i>Actual</span></div>
+    <div id="chart"><div class="tip" id="tip"></div></div>
+    <p class="sub" style="font-size:13px;margin:10px 0 0">The ranking holds: the actual rate climbs with every tenth. The level is too low on these years, which charged off at 2.5% against 1.8% in training, so in use the intercept should be refitted on recent loans whose 36 months have ended.</p>
+    <details><summary>Table</summary><table id="table"></table></details>
+  </section>
+
+  <footer>Data: SBA 7(a) FOIA loan file (public domain), snapshot of 30 September 2026. Built by <a href="https://github.com/Arnav-Sinha01">Arnav Sinha</a>.</footer>
+</div>
+
+<script src="scorer.js"></script>
+<script>
+const EXAMPLES = [
+  { gross: 150000, share: 50, rate: 11.75, fv: "V", month: "2023-05", jobs: 4, program: "SBA Express Program", btype: "CORPORATION", age: "Existing or more than 2 years old", naics: "722511", state: "TX", collateral: true, revolver: false, franchise: false },
+  { gross: 1200000, share: 75, rate: 9.25, fv: "V", month: "2023-05", jobs: 22, program: "Preferred Lenders Program", btype: "CORPORATION", age: "Existing or more than 2 years old", naics: "623110", state: "OH", collateral: true, revolver: false, franchise: false },
+  { gross: 50000, share: 85, rate: 13.5, fv: "V", month: "2023-05", jobs: 1, program: "SBA Express Program", btype: "INDIVIDUAL", age: "Startup, Loan Funds will Open Business", naics: "812112", state: "FL", collateral: false, revolver: true, franchise: false },
+];
+const INDUSTRIES = [
+  ["722511", "Full-service restaurants"], ["722513", "Fast-food restaurants"], ["812112", "Beauty salons"],
+  ["623110", "Nursing homes"], ["621210", "Dentists"], ["541110", "Law offices"], ["541511", "Software and IT services"],
+  ["484121", "Long-distance trucking"], ["238220", "Plumbing and HVAC contractors"], ["236118", "Home remodelling"],
+  ["445110", "Grocery stores"], ["447110", "Gas stations with convenience stores"], ["721110", "Hotels and motels"],
+  ["811111", "General auto repair"], ["713940", "Gyms and fitness centres"], ["624410", "Child day care"],
+  ["312120", "Breweries"], ["531120", "Commercial property rental"], ["611110", "Private schools"],
+  ["423990", "Wholesale trade"], ["311811", "Bakeries"], ["561720", "Cleaning services"],
+];
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+const pct = (p, d = 1) => (100 * p).toFixed(d) + "%";
+let MODEL;
+
+function application() {
+  const f = Object.fromEntries(new FormData(form));
+  const gross = Number(f.gross);
+  return {
+    approval_date: f.month + "-15", gross_approval: gross, sba_guaranteed_approval: gross * Number(f.share) / 100,
+    initial_interest_rate: Number(f.rate), fixed_or_variable: f.fv, jobs_supported: f.jobs === "" ? null : Number(f.jobs),
+    revolver: form.revolver.checked ? "Y" : "N", collateral: form.collateral.checked ? "Y" : "N",
+    processing_method: f.program, business_type: f.btype, business_age: f.age, naics_code: f.naics,
+    project_state: f.state, franchise_code: form.franchise.checked ? "F0000" : null,
+  };
+}
+
+function render() {
+  if (!form.checkValidity()) return;
+  const s = score(MODEL, application());
+  $("prob").textContent = pct(s.probability, s.probability < 0.01 ? 2 : 1);
+  $("times").textContent = s.times_average.toFixed(1) + "× the average training loan (" + pct(MODEL.train_rate) + ")";
+  const color = s.risk_decile <= 3 ? "var(--risk-low)" : s.risk_decile <= 7 ? "var(--risk-mid)" : "var(--risk-high)";
+  $("deciles").innerHTML = Array.from({ length: 10 }, (_, i) =>
+    `<span class="${i + 1 === s.risk_decile ? "on" : ""}" style="${i + 1 === s.risk_decile ? "background:" + color : ""}">${i + 1}</span>`).join("");
+  $("decile-text").textContent = "tenth " + s.risk_decile + " of 10";
+  const max = Math.max(0.5, ...s.reasons.map((r) => r.log_odds));
+  $("reasons").innerHTML = s.reasons.length
+    ? s.reasons.map((r) => `<li><span>${r.label}</span><span class="v">+${r.log_odds.toFixed(2)}</span><span class="bar"><i style="width:${100 * r.log_odds / max}%"></i></span></li>`).join("")
+    : "<li><span>Nothing here raises the risk above a typical loan's.</span></li>";
+  $("warn").textContent = s.warnings.length ? "Note: " + s.warnings[0] + " (" + MODEL.last_month + ")." : "";
+}
+
+function fill(i) {
+  const e = EXAMPLES[i];
+  for (const [k, v] of Object.entries(e)) {
+    const el = form.elements[k];
+    if (el.type === "checkbox") el.checked = v; else el.value = v;
+  }
+  render();
+}
+
+function chart(rows) {
+  const W = 960, H = 310, L = 44, R = 12, T = 14, B = 46;
+  const max = Math.ceil(Math.max(...rows.flatMap((r) => [r.predicted, r.actual])) * 100) / 100;
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const band = (W - L - R) / rows.length, bw = Math.min(26, band / 2 - 6);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Predicted and actual charge-off rate for each tenth of test loans">`;
+  for (let t = 0; t <= max + 1e-9; t += 0.02) {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>`;
+    svg += `<text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${Math.round(t * 100)}%</text>`;
+  }
+  rows.forEach((r, i) => {
+    const cx = L + band * i + band / 2;
+    [["predicted", "var(--series-1)", cx - bw - 1], ["actual", "var(--series-2)", cx + 1]].forEach(([k, c, x]) => {
+      const top = y(r[k]), base = y(0), h = Math.max(base - top, 1);
+      svg += `<path d="M${x},${base} V${top + Math.min(4, h)} Q${x},${top} ${x + Math.min(4, bw / 2)},${top} H${x + bw - Math.min(4, bw / 2)} Q${x + bw},${top} ${x + bw},${top + Math.min(4, h)} V${base} Z" fill="${c}"/>`;
+    });
+    svg += `<rect x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`;
+    svg += `<text x="${cx}" y="${H - B + 16}" text-anchor="middle">${i + 1}</text>`;
+  });
+  const last = rows[rows.length - 1], lx = L + band * (rows.length - 1) + band / 2;
+  svg += `<text x="${lx - bw / 2 - 1}" y="${y(last.predicted) - 6}" text-anchor="middle" style="fill:var(--text-primary)">${pct(last.predicted)}</text>`;
+  svg += `<text x="${lx + bw / 2 + 1}" y="${y(last.actual) - 6}" text-anchor="middle" style="fill:var(--text-primary)">${pct(last.actual)}</text>`;
+  svg += `<text x="${(W + L) / 2}" y="${H - 4}" text-anchor="middle">tenth of test loans, safest to riskiest</text></svg>`;
+  const box = $("chart");
+  box.insertAdjacentHTML("afterbegin", svg);
+  const tip = $("tip");
+  box.querySelectorAll("rect[data-i]").forEach((el) => {
+    el.addEventListener("mousemove", (ev) => {
+      const r = rows[el.dataset.i], b = box.getBoundingClientRect();
+      tip.innerHTML = `<b>Tenth ${Number(el.dataset.i) + 1}</b> · ${r.loans.toLocaleString()} loans<br>Predicted ${pct(r.predicted, 2)}<br>Actual ${pct(r.actual, 2)}`;
+      tip.style.display = "block";
+      tip.style.left = Math.min(ev.clientX - b.left + 14, b.width - 150) + "px";
+      tip.style.top = ev.clientY - b.top - 10 + "px";
+    });
+    el.addEventListener("mouseleave", () => (tip.style.display = "none"));
+  });
+  $("table").innerHTML = "<tr><th>Tenth</th><th>Loans</th><th>Predicted</th><th>Actual</th></tr>" +
+    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.loans.toLocaleString()}</td><td>${pct(r.predicted, 2)}</td><td>${pct(r.actual, 2)}</td></tr>`).join("");
+}
+
+Promise.all([fetch("model.json").then((r) => r.json()), fetch("results.json").then((r) => r.json())]).then(([model, results]) => {
+  MODEL = model;
+  $("state").innerHTML = Object.keys(model.categories.state).filter((s) => s !== "unknown" && s !== "null").sort()
+    .map((s) => `<option>${s}</option>`).join("");
+  $("naics").innerHTML = INDUSTRIES.map(([c, n]) => `<option value="${c}">${n} (${c})</option>`).join("");
+  const t = results.test;
+  $("stats").innerHTML = [
+    [t.pr_auc.toFixed(3), "PR-AUC on the test years, against a " + t.rate.toFixed(3) + " base rate"],
+    [t.roc_auc.toFixed(3), "ROC-AUC on the test years"],
+    [pct(t.top_decile_capture), "of test charge-offs fall in the riskiest tenth"],
+    [t.loans.toLocaleString(), "test loans, scored once"],
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  chart(t.calibration);
+  form.addEventListener("input", render);
+  document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => fill(Number(b.dataset.example))));
+  fill(0);
+});
+</script>
+</body>
+</html>
