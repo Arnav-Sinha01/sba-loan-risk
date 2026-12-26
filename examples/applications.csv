@@ -1,0 +1,4 @@
+approval_date,gross_approval,sba_guaranteed_approval,initial_interest_rate,fixed_or_variable,jobs_supported,revolver,collateral,processing_method,business_type,business_age,naics_code,project_state,franchise_code
+2023-05-10,150000,75000,11.75,V,4,N,Y,SBA Express Program,CORPORATION,Existing or more than 2 years old,722511,TX,
+2023-05-10,1200000,900000,9.25,V,22,N,Y,Preferred Lenders Program,CORPORATION,Existing or more than 2 years old,623110,OH,
+2023-05-10,50000,42500,13.5,V,1,Y,N,SBA Express Program,INDIVIDUAL,"Startup, Loan Funds will Open Business",812112,FL,

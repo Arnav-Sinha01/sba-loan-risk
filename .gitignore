@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+# SBA data and fitted models stay outside the repo (see README: Reproduce)
+data/
+*.parquet
+*.pkl
+*.zip
+*.csv
+!examples/*.csv

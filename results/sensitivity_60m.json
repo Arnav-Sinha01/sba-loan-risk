@@ -1,0 +1,54 @@
+{
+ "36_months": {
+  "logistic": {
+   "loans": 54152,
+   "charged_off": 990,
+   "rate": 0.01828187324567883,
+   "pr_auc": 0.04619053710957711,
+   "roc_auc": 0.731302500570963,
+   "top_decile_capture": 0.2868686868686869,
+   "brier": 0.017732510989000933,
+   "brier_skill": 0.012001693956000814,
+   "mean_predicted": 0.019177125503386995,
+   "predicted_to_actual": 1.0489693942014269
+  },
+  "lightgbm": {
+   "loans": 54152,
+   "charged_off": 990,
+   "rate": 0.01828187324567883,
+   "pr_auc": 0.049239876201496266,
+   "roc_auc": 0.7547243721211968,
+   "top_decile_capture": 0.29292929292929293,
+   "brier": 0.01769945927293899,
+   "brier_skill": 0.013843228947931774,
+   "mean_predicted": 0.018919907590659608,
+   "predicted_to_actual": 1.0348998341913123
+  }
+ },
+ "60_months": {
+  "logistic": {
+   "loans": 54128,
+   "charged_off": 2604,
+   "rate": 0.048108187998817616,
+   "pr_auc": 0.09121560044713989,
+   "roc_auc": 0.695851084892537,
+   "top_decile_capture": 0.21774193548387097,
+   "brier": 0.04593407192471099,
+   "brier_skill": 0.016709862606683834,
+   "mean_predicted": 0.019167124768376256,
+   "predicted_to_actual": 0.3984171004080914
+  },
+  "lightgbm": {
+   "loans": 54128,
+   "charged_off": 2604,
+   "rate": 0.048108187998817616,
+   "pr_auc": 0.10837252846747325,
+   "roc_auc": 0.7207032193310119,
+   "top_decile_capture": 0.25076804915514594,
+   "brier": 0.045632174130133096,
+   "brier_skill": 0.023172453695838646,
+   "mean_predicted": 0.018915448421450393,
+   "predicted_to_actual": 0.3931856344686125
+  }
+ }
+}
