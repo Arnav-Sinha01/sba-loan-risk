@@ -1,6 +1,6 @@
 """Train both models on 2010-2016 and choose between them on 2017-2018. Never reads the COVID or test years.
 
-    python scripts/train.py --features F:/mission-ml/data/sba/features_36m.parquet --out F:/mission-ml/runs/sba
+    python scripts/train.py --features data/features_36m.parquet --out data/run
 
 FY2017 picks the LightGBM settings and number of trees. FY2018, which neither model has used, compares the two and
 fits the calibration. LightGBM is kept only if its PR-AUC gain over logistic regression is clearly above zero.
