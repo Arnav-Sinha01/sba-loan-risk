@@ -1,6 +1,6 @@
 """Score a CSV of applications from the command line.
 
-    python -m sba_risk.cli --model F:/mission-ml/runs/sba/models.pkl examples/applications.csv
+    python -m sba_risk.cli --model data/run/models.pkl examples/applications.csv
 
 The CSV may use the API field names (approval_date, gross_approval, ...) or the SBA FOIA column names.
 """

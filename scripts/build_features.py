@@ -1,4 +1,4 @@
-"""python scripts/build_features.py --loans F:/mission-ml/data/sba/loans_7a.parquet --out F:/mission-ml/data/sba/features_36m.parquet
+"""python scripts/build_features.py --loans data/loans_7a.parquet --out data/features_36m.parquet
 
 Also writes monthly_rates.parquet next to the table: the market rate by month, which scoring needs for rate_gap.
 """

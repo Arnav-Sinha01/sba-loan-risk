@@ -1,6 +1,6 @@
 """Score the frozen models once on the years nothing was tuned on: 2019-2021 (COVID) and 2022-2023 (test).
 
-    python scripts/evaluate.py --features F:/mission-ml/data/sba/features_36m.parquet --models F:/mission-ml/runs/sba/models.pkl
+    python scripts/evaluate.py --features data/features_36m.parquet --models data/run/models.pkl
 
 Refuses to overwrite an earlier result, so a second look at the test years has to be a deliberate act.
 """

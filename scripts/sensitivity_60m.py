@@ -1,11 +1,11 @@
 """Does the 36-month model also find the loans that fail later? Scores FY2018 loans against both windows.
 
-    python scripts/build_features.py --loans F:/mission-ml/data/sba/loans_7a.parquet --months 60 --check-only \
-        --out F:/mission-ml/data/sba/features_60m_check.parquet
-    python scripts/build_features.py --loans F:/mission-ml/data/sba/loans_7a.parquet --months 36 --check-only \
-        --out F:/mission-ml/data/sba/features_36m_check.parquet
-    python scripts/sensitivity_60m.py --models F:/mission-ml/runs/sba/models.pkl \
-        --tables F:/mission-ml/data/sba/features_36m_check.parquet F:/mission-ml/data/sba/features_60m_check.parquet
+    python scripts/build_features.py --loans data/loans_7a.parquet --months 60 --check-only \
+        --out data/features_60m_check.parquet
+    python scripts/build_features.py --loans data/loans_7a.parquet --months 36 --check-only \
+        --out data/features_36m_check.parquet
+    python scripts/sensitivity_60m.py --models data/run/models.pkl \
+        --tables data/features_36m_check.parquet data/features_60m_check.parquet
 
 No model is trained or chosen here, and the test years are not read: every loan scored is from FY2018 (FY2017 tuned LightGBM, so it is left out).
 """

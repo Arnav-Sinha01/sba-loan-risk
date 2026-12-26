@@ -1,6 +1,6 @@
 """Print the tables behind notes/data-profile.md.
 
-python scripts/profile.py --loans F:/mission-ml/data/sba/loans_7a.parquet
+python scripts/profile.py --loans data/loans_7a.parquet
 """
 
 from __future__ import annotations

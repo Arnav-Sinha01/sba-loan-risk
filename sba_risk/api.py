@@ -1,6 +1,6 @@
 """HTTP scoring service.
 
-SBA_RISK_MODEL=F:/mission-ml/runs/sba/models.pkl uvicorn sba_risk.api:app --host 127.0.0.1 --port 8010
+SBA_RISK_MODEL=data/run/models.pkl uvicorn sba_risk.api:app --host 127.0.0.1 --port 8010
 """
 
 from __future__ import annotations
